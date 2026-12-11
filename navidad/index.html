@@ -209,6 +209,10 @@ nav{
 .sheet-box h3{font-family:var(--display);font-size:1.6rem;font-weight:600;color:var(--morado-oscuro);margin-bottom:1rem;}
 .sheet-opt{display:flex;align-items:center;gap:.8rem;width:100%;padding:.9rem 1rem;margin-bottom:.5rem;border-radius:14px;border:1px solid var(--linea);background:var(--white);color:var(--ink);font:500 .95rem var(--body);text-decoration:none;cursor:pointer;}
 .sheet-opt:hover{background:var(--fucsia-suave);}
+.buy-steps{margin:0 0 1.2rem 1.2rem;font-size:.95rem;line-height:1.55;}
+.buy-steps li{margin-bottom:.7rem;}
+.buy-steps b{color:var(--morado-oscuro);}
+.buy-go{display:flex;justify-content:center;width:100%;padding:13px 16px;font-size:.95rem;}
 .sheet-close{display:block;width:100%;margin-top:.5rem;padding:.8rem;border:none;background:none;color:var(--ink-soft);font:500 .9rem var(--body);cursor:pointer;}
 
 /* FOOTER (igual que el sitio) */
@@ -398,7 +402,7 @@ footer{background:var(--morado-oscuro);padding:3rem 5rem;display:flex;align-item
     </div>
     <div class="step">
       <h3><span class="es">Regálale en Amazon</span><span class="en">Send a gift on Amazon</span></h3>
-      <p><span class="es">El botón te lleva al artículo en la Lista de Deseos de la fundación. Amazon lo envía directo a nosotros.</span><span class="en">The button takes you to the item on the foundation's Wish List. Amazon ships it straight to us.</span></p>
+      <p><span class="es">El botón te lleva al artículo en Amazon. Al pagar, en la dirección de envío elige <b>The Lorena Lopez Foundation</b> y Amazon nos lo manda directo.</span><span class="en">The button takes you to the item on Amazon. At checkout, choose <b>The Lorena Lopez Foundation</b> as the shipping address and Amazon ships it straight to us.</span></p>
     </div>
     <div class="step">
       <h3><span class="es">Llega a sus manos</span><span class="en">It reaches their hands</span></h3>
@@ -456,6 +460,15 @@ footer{background:var(--morado-oscuro);padding:3rem 5rem;display:flex;align-item
     <a class="sheet-opt" id="shareFb" target="_blank" rel="noopener">📘 Facebook</a>
     <button class="sheet-opt" id="shareCopy" type="button">🔗 <span class="es">Copiar link (para Instagram o TikTok)</span><span class="en">Copy link (for Instagram or TikTok)</span></button>
     <button class="sheet-close" id="sheetClose" type="button"><span class="es">Cerrar</span><span class="en">Close</span></button>
+  </div>
+</div>
+
+<div class="sheet" id="buySheet" aria-hidden="true">
+  <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="buyTitle">
+    <h3 id="buyTitle"><span class="es">Antes de comprar</span><span class="en">Before you buy</span></h3>
+    <ol class="buy-steps" id="buySteps"></ol>
+    <a class="btn-amazon buy-go" id="buyGo" target="_blank" rel="noopener noreferrer"><span class="es">Ir a Amazon</span><span class="en">Go to Amazon</span> ↗</a>
+    <button class="sheet-close" id="buyClose" type="button"><span class="es">Cancelar</span><span class="en">Cancel</span></button>
   </div>
 </div>
 <div class="lm" id="letterModal" aria-hidden="true">
@@ -694,9 +707,38 @@ document.getElementById('shareCopy').onclick = async () => {
 };
 document.getElementById('sheetClose').onclick = closeSheet;
 sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
+
+// --- ANTES DE IR A AMAZON ---
+// En Amazon el donante tiene que elegir la dirección de la fundación al pagar; si no, el regalo le llega a él.
+const buySheet = document.getElementById('buySheet');
+
+function openBuy(url, name) {
+  const n = esc(name);
+  document.getElementById('buySteps').innerHTML = [
+    both('Agrega el regalo al carrito.', 'Add the gift to your cart.'),
+    both('Al pagar, en <b>Dirección de envío</b>, busca y elige <b>The Lorena Lopez Foundation</b>. No uses tu dirección.',
+      'At checkout, under <b>Shipping address</b>, look for and choose <b>The Lorena Lopez Foundation</b>. Don’t use your own address.'),
+    both(`En el mensaje de regalo escribe <b>«Para ${n}»</b>.`, `In the gift message, write <b>“For ${n}”</b>.`),
+  ].map((s) => `<li>${s}</li>`).join('');
+  document.getElementById('buyGo').href = url;
+  buySheet.classList.add('open');
+  buySheet.setAttribute('aria-hidden', 'false');
+  document.getElementById('buyGo').focus();
+}
+
+function closeBuy() {
+  buySheet.classList.remove('open');
+  buySheet.setAttribute('aria-hidden', 'true');
+}
+
+document.getElementById('buyGo').onclick = () => setTimeout(closeBuy, 0);
+document.getElementById('buyClose').onclick = closeBuy;
+buySheet.addEventListener('click', (e) => { if (e.target === buySheet) closeBuy(); });
+
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (!lz.hidden) return closeZoom();
+  closeBuy();
   closeSheet();
   closeLetter();
 });
@@ -821,6 +863,13 @@ document.getElementById('lmGifts').onclick = (e) => {
 
 // --- EVENTOS ---
 document.addEventListener('click', (e) => {
+  const buy = e.target.closest('.kid a.btn-amazon');
+  if (buy) {
+    e.preventDefault();
+    const k = KIDS.find((x) => x.slug === buy.closest('.kid').id);
+    openBuy(buy.href, k ? k.first_name : '');
+    return;
+  }
   const age = e.target.closest('[data-age]');
   if (age) { state.age = age.dataset.age; renderFilters(); renderGrid(); return; }
   const tag = e.target.closest('[data-tag]');
